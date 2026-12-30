@@ -858,7 +858,7 @@ async function vLog(){const R=await DB.audit();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&A.me&&A.me.role!=='pending'){A.cache={};if(['sheet','day','month','pay'].includes(A.tab))view()}});
 boot();
 /* auto-update: reload when a newer version is uploaded */
-const BUILD='1798637983';
+const BUILD='1798670718';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD){location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 
@@ -1111,7 +1111,7 @@ async function dvSales(){const S=A.dv;dvHead('','');const m=S.m,k=dvK(),all=awai
   const tbl=`<div class="dvc"><h2>Day by day</h2>${dvSeg('tb',[['app','By app'],['brand','By brand'],['branch','By branch']])}<div class="dvw"><table class="dt ${f2==='app'?'fit dd':''}"><tr><th>Date</th>${cols.map(c=>`<th>${esc(DV_N[c]||c)}</th>`).join('')}<th>Total</th>${O?'<th>Orders</th>':''}</tr>
    ${days.slice().reverse().map(d=>{const r=rs.filter(x=>x.d===d),o=S.open[d],z=f2==='app'?'brand':'app',b=dvCat(r,z);return `<tr class="tp" tabindex="0" aria-expanded="${!!o}" onkeydown="if(event.key==='Enter')this.click()" onclick="A.dv.open['${d}']=!A.dv.open['${d}'];view()"><td>${csD(d)}</td>${cols.map(c=>`<td>${csN(cell[d+'|'+c])}</td>`).join('')}<td class="b">${csN(D[d])}</td>${O?`<td>${csN(dvSum(r,x=>x.o))}</td>`:''}</tr>${o?`<tr class="x"><td colspan="${cols.length+2+(O?1:0)}">${Object.keys(b).sort((x,y)=>b[y]-b[x]).map(x=>`${esc(DV_N[x]||x)} <b>${csN(b[x])}</b>`).join(', ')}</td></tr>`:''}`}).join('')}
    <tr class="tot"><td>Total</td>${cols.map(c=>`<td>${csN(ct[c])}</td>`).join('')}<td>${csN(T)}</td>${O?`<td>${csN(O)}</td>`:''}</tr></table></div><p class="dvn">Tap a day to see ${f2==='app'?'its brands':'its apps'}.</p><button class="dvm" onclick="dvXls()">Download Excel</button></div>`;
-  return head+tiles+warn+fc+cards+chart+tbl+`<p class="dvn" style="color:#D3DCE8">${portal?'October is from the Snoonu, Keeta and Rafeeq portals only. Talabat and Beanz are not included.':'Each app’s own sales are used where we hold them. The rest is from our daily sheets until the app’s file is loaded.'}</p>`}
+  return head+tiles+warn+fc+cards+chart+tbl+`<p class="dvn" style="color:#D3DCE8">${portal?'October is from the Snoonu, Talabat, Keeta and Rafeeq portals. Beanz is not included.':'Each app’s own sales are used where we hold them. The rest is from our daily sheets until the app’s file is loaded.'}</p>`}
 function dvXls(){const {rs,m}=A._dv,apps=DV_APPS.filter(a=>rs.some(r=>r.app===a)),sh=(k,t)=>{const ks=k==='d'?[...new Set(rs.map(r=>r.d))].sort():Object.entries(dvCat(rs,k)).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),l=(n,f)=>[n,...apps.map(a=>r2(dvSum(rs.filter(r=>f(r)&&r.app===a)))),r2(dvSum(rs.filter(f)))];return [t,[['DELIVERY SALES – '+(A.dv.f||'ALL').toUpperCase()+' – '+dvMn(m).toUpperCase()],[],[t,...apps.map(a=>DV_N[a]),'Total'],...ks.map(x=>l(k==='d'?fdate(x):x,r=>r[k]===x)),l('Total',()=>true)]]};
   xlsxOut('Crave_Delivery_Sales_'+m,[sh('d','Date'),sh('brand','Brand'),sh('branch','Branch')])}
 /* ---------- payouts ---------- */
@@ -1141,7 +1141,7 @@ async function dvMon(){dvHead('','');const now=iso(new Date()).slice(0,7),ms=[];
   const cell=(i,f)=>{const v=dvSum(R[i].filter(f));if(!v)return `<td class="mu">–</td>`;const w=dvSum(F[i].filter(f));let s=nd[i]?csN(w/nd[i])+' a day':'';if(i&&ms[i-1]>=DVD){const p=dvSum(F[i-1].filter(f));if(p&&nd[i-1]){const c=(w/nd[i])/(p/nd[i-1])*100-100;s+=`<br><span class="${c>=0?'up':'dn'}">${c>=0?'+':'−'}${Math.abs(c).toFixed(1)}%</span>`}}return `<td><b>${csN(v)}</b><br><span class="mu">${s}</span></td>`};
   const k=dvK();return dvHead('Monthly','Sales by app, month by month')+`<div class="dvc"><h2>Monthly sales by app (QAR)</h2>${dvSeg('by',[['brand','Brands'],['branch','Branches']])}<div class="dvw"><table class="dt fit" style="line-height:1.45"><tr><th>App</th>${ms.map((m,i)=>`<th>${dvMn(m)}<br><span style="font-weight:400">${m<DVD?'portals':nd[i]+' days'}</span></th>`).join('')}</tr>
    ${apps.map(a=>{const o=A.dv.open['m'+a],q=o?Object.entries(dvCat(R.flat().filter(x=>x.app===a),k)).sort((x,y)=>y[1]-x[1]).map(x=>x[0]):[];return `<tr class="tp" tabindex="0" aria-expanded="${!!o}" onkeydown="if(event.key==='Enter')this.click()" onclick="A.dv.open['m${a}']=!A.dv.open['m${a}'];view()"><td style="font-weight:600"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:${DV_C[a]}"></i>${DV_N[a]}</td>${ms.map((m,i)=>cell(i,x=>x.app===a)).join('')}</tr>${q.map(b=>`<tr class="u"><td>${esc(b)}</td>${ms.map((m,i)=>`<td>${csN(dvSum(R[i].filter(x=>x.app===a&&x[k]===b)))}</td>`).join('')}</tr>`).join('')}`}).join('')}
-   <tr class="tot"><td>Total</td>${ms.map((m,i)=>m<DVD?'<td class="mu">not complete</td>':cell(i,()=>true)).join('')}</tr></table></div><p class="dvn">Tap an app to see its ${k==='brand'?'brands':'branches'}. The % compares the average per day with the month before. October has only Snoonu, Keeta and Rafeeq.</p></div>`}
+   <tr class="tot"><td>Total</td>${ms.map((m,i)=>m<DVD?'<td class="mu">not complete</td>':cell(i,()=>true)).join('')}</tr></table></div><p class="dvn">Tap an app to see its ${k==='brand'?'brands':'branches'}. The % compares the average per day with the month before. October has no Beanz sales.</p></div>`}
 /* ---------- items ---------- */
 let dvIT;function dvIQ(v){A.dv.iq=v;clearTimeout(dvIT);dvIT=setTimeout(()=>{const e=$('#dvil');if(e)e.innerHTML=dvIL()},180)}
 function dvIL(){const S=A.dv,q=S.iq.trim().toLowerCase(),g={};(window.DV_ITEMS||[]).forEach(([m,a,b,i,n,s])=>{if(m!==S.m||(S.ib&&b!==S.ib)||(S.ia&&a!==S.ia)||(q&&!i.toLowerCase().includes(q)))return;const k=i+'|'+b,x=g[k]=g[k]||{i,b,n:0,s:0};x.n+=n;x.s+=s});const L=Object.values(g).sort((a,b)=>b.s-a.s),mx=L.length?L[0].s:1,sh=S.iall?L:L.slice(0,30);
@@ -1162,7 +1162,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#dvms,#dvmb'))dvMore
 .dvwk{display:grid;grid-template-columns:40px minmax(0,1fr) 52px;gap:10px;align-items:center;font-size:13px;padding:7px 0;font-variant-numeric:tabular-nums}.dvwk span:last-child{text-align:right;font-weight:600}.dvwk i{display:block;height:10px;border-radius:3px;background:#1F3A5F}`;document.head.appendChild(s)})();
 const _dvView2=view;view=async function(){const f={dord:dvOrd,dcan:dvCan}[A.tab];if(!f)return _dvView2();const v=$('#view'),t=A.tab;if(!v)return;try{const h=await f();if(A.tab===t&&v.isConnected)v.innerHTML=h}catch(e){v.innerHTML=`<div class="dvc"><b>Could not load.</b><div class="err">${esc(e.message)}</div></div>`}};
 function dvGrp(rs,k){const g={};rs.forEach(r=>{const x=g[r[k]]=g[r[k]]||{o:0,s:0};x.o+=r.o;x.s+=r.s});return Object.entries(g).sort((a,b)=>b[1].o-a[1].o)}
-async function dvOrd(){await dvLoad();dvHead('','');const S=A.dv,m=S.m,day0=(window.DV_ORD||[]).filter(r=>r[0].slice(0,7)===m).map(r=>({d:r[0],app:r[1],brand:r[2],branch:r[3],o:r[4],s:r[5]})),st=dvSt(m).map(x=>({app:x.app,brand:x.brand,branch:x.our||x.branch,o:x.orders,s:x.sales})),ex=st.filter(x=>!day0.some(r=>r.app===x.app)),day=ex.length?[]:day0,rs=ex.length?[...day0,...ex]:day0;
+async function dvOrd(){await dvLoad();dvHead('','');const S=A.dv,m=S.m,cnt=new Set((window.DV_ORD||[]).filter(r=>r[4]&&r[0].slice(0,7)===m).map(r=>r[1])),day0=(window.DV_ORD||[]).filter(r=>r[0].slice(0,7)===m&&cnt.has(r[1])).map(r=>({d:r[0],app:r[1],brand:r[2],branch:r[3],o:r[4],s:r[5]})),st=dvSt(m).map(x=>({app:x.app,brand:x.brand,branch:x.our||x.branch,o:x.orders,s:x.sales})),ex=st.filter(x=>!day0.some(r=>r.app===x.app)),day=ex.length?[]:day0,rs=ex.length?[...day0,...ex]:day0;
   if(!rs.length)return dvHead('Orders','Order counts from the apps')+`<div class="dvc"><h2>No order counts for ${dvMn(m)} yet</h2><p class="dvn" style="margin:0">The daily sheets have sales only. Order counts come from the app exports and statements.</p><button class="dvm" onclick="dvSet('m','2026-10')">Show October 2026</button></div>`;
   const O=dvSum(rs,r=>r.o),V=dvSum(rs),head=dvHead('Orders',day.length?[...new Set(rs.map(r=>DV_N[r.app]))].sort().join(' and ')+' portals':'From the apps: '+esc([...new Set(rs.map(r=>DV_N[r.app]))].join(', '))),k=dvK(),tb=(t,L)=>`<table class="dt fit"><tr><th style="width:36%">${t}</th><th>Orders</th><th>Share</th><th>Sales</th><th>Average</th></tr>${L.map(([n,x])=>`<tr><td>${esc(DV_N[n]||n)}</td><td class="b">${csN(x.o)}</td><td>${csP(x.o,O)}</td><td>${csN(x.s)}</td><td>${x.o?n2(r2(x.s/x.o)):'–'}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td>${csN(O)}</td><td></td><td>${csN(V)}</td><td>${n2(r2(V/O))}</td></tr></table>`;
   let days='',t3='',t4='';if(day.length){const D={};day.forEach(r=>D[r.d]=(D[r.d]||0)+r.o);const ds=Object.keys(D).sort(),best=ds.slice().sort((a,b)=>D[b]-D[a])[0],w=[...Array(7)].map(()=>[]);ds.forEach(d=>w[new Date(d+'T12:00').getDay()].push(D[d]));const av=w.map(x=>x.length?x.reduce((a,b)=>a+b,0)/x.length:0),mx=Math.max(...av);
@@ -1313,6 +1313,51 @@ const _dvSal3=dvSales;dvSales=async function(){const h=await _dvSal3();if(DEMO)r
     if(a==='TALABAT'&&st.length)return {a,own:st.reduce((q,x)=>q+x.sales,0),s:m<DVD?null:sh,d:null,ok:0,n:'By payment date, so not compared. Load the orders file'};return {a,own:null,s:sh,d:null,ok:0,n:'App file not loaded, our sheet is used'}});
   const card=`<div class="dvc" style="margin-bottom:12px"><h2>App sales and our sheet (QAR)</h2><div class="dvw"><table class="dt fit"><tr><th>App</th><th>App’s own sales</th><th>Our sheet</th><th>Difference</th></tr>${rows.map(r=>`<tr><td style="white-space:normal"><b>${DV_N[r.a]}</b><br><span style="font-size:11px;line-height:1.3;display:inline-block;color:${r.ok?'#5B6472':'#A92318'}">${esc(r.n)}</span></td><td>${r.own===null?'–':csN(r.own)}</td><td>${r.s===null?'–':csN(r.s)}</td><td style="font-weight:600;color:${r.d===null||Math.abs(r.d)<1?'inherit':r.d>0?'#17693E':'#A92318'}">${r.d===null?'–':(r.d>=1?'+':'')+csN(r.d)+(r.s?`<br><span style="font-size:11px;font-weight:400">${(r.d/r.s*100).toFixed(1)}%</span>`:'')}</td></tr>`).join('')}</table></div><p class="dvn">Compared on the same dates only. A plus means the app shows more than our sheet.</p></div>`;
   const e=h.indexOf('</div></div>',h.indexOf('<div class="dvt">'));const i=h.indexOf('<div class="dvc',h.indexOf('<div class="dvt">'));return i<0?h+card:h.slice(0,i)+card+h.slice(i)};
+
+/* =================== one look for every module: navy page, white cards =================== */
+(()=>{const s=document.createElement('style');s.textContent=`
+body.nv,body.nv #app{background:#1F3A5F!important}body.nv #app{min-height:100vh}
+body.nv.cls .wrap{max-width:1100px}
+body.nv #view>h1,body.nv .wrap>h1{color:#fff;font-family:inherit;font-size:21px;font-weight:700;letter-spacing:-.2px;margin:2px 0 2px}
+body.nv #view>.sub{color:#D3DCE8;font-size:13px;margin-bottom:14px}body.nv #view>.sub b{color:#fff}
+body.nv #view>.hint,body.nv #view>.csnote,body.nv #view>.dvn{color:#D3DCE8}
+body.nv .app .an{color:#fff}body.nv .app .ai{border-color:transparent;box-shadow:none}
+body.nv .panel,body.nv.cls .panel,body.nv .kpi,body.nv.cls .kpi{background:#fff;border:0;border-radius:14px;box-shadow:none;padding:14px}
+body.nv .panel h3{font-family:inherit;font-size:16px;font-weight:700;color:#111827}
+body.nv .kpi .l,body.nv.cls .kpi .l{font-size:12.5px;font-weight:400;letter-spacing:0;text-transform:none;color:#5B6470}
+body.nv .kpi .v,body.nv.cls .kpi .v{font-size:20px;font-weight:700;letter-spacing:-.3px;white-space:normal}body.nv .kpi .v small{font-size:12px;font-weight:600}
+body.nv .nvc{background:#fff;border-radius:14px;padding:14px;margin-top:14px;min-width:0}
+body.nv .nvc .csh{margin:0 0 8px}body.nv .nvc .csh h2{font-size:16px}
+body.nv .nvc table.cs th{border-top:0;border-bottom:1px solid #C9CFD8;color:#5B6470}
+body.nv .nvc table.cs tr.net td{border-top:2px solid #C9CFD8;border-bottom:0;padding-bottom:4px}
+body.nv .nvc table.cs tr.t td{border-top:1px solid #C9CFD8;border-bottom:1px solid #C9CFD8}
+body.nv .nvc table.cs:last-child tr:last-child td{border-bottom:0}
+body.nv .csbar{margin:12px 0 14px}body.nv .csb{border-color:#fff;border-radius:9px;color:#1F3A5F}
+body.nv .tabs{margin:4px 0 16px}body.nv .tabs button,body.nv .tabs button.on{border:1px solid rgba(255,255,255,.45)!important;background:transparent!important;color:#fff!important;box-shadow:none;border-radius:9px;font-size:13.5px}
+body.nv .tabs button.on{background:#fff!important;color:#1F3A5F!important;border-color:#fff!important}
+body.nv #view .btn,body.nv .nvc .btn{background:#fff!important;border:1px solid #C9CFD8!important;color:#1F3A5F!important;border-radius:9px;box-shadow:none}
+body.nv #view>.btn{border-color:#fff!important}
+body.nv .inp{border:1px solid #C9CFD8;border-radius:9px}body.nv .inp:focus{border-color:#1F3A5F}
+body.nv .seg{background:#EEF1F5;border:0;border-radius:9px}body.nv .seg button{color:#5B6470}body.nv .seg button.on{background:#1F3A5F!important;color:#fff!important;box-shadow:none;border-radius:7px}
+body.nv table.t th{text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;color:#5B6470}
+body.nv .lstitle{background:#fff;border:0;border-bottom:1px solid #C9CFD8;border-radius:14px 14px 0 0;padding:12px 10px;font-size:13px;letter-spacing:0;color:#111827}
+body.nv .lswrap{border:0;background:#fff;border-radius:0 0 14px 14px}
+body.nv table.ls th,body.nv table.ls th.stk{background:#EEF2F7;color:#1F3A5F}
+body.nv #view input[type=checkbox]{accent-color:#1F3A5F}
+body.nv .mtc{background:#fff;border-radius:14px}
+body.nv .okbox,body.nv .warnbox{border-radius:12px}
+#csnav{z-index:45}body.nv .panel h1{font-family:inherit;font-size:20px}
+body.nv{--acc:#1F3A5F;--acc-d:#1F3A5F;--acc-l:#EEF2F7;--acc-b:#C9CFD8;--gold:#1F3A5F}
+body.nv .btn:hover{background:#EEF2F7!important}body.nv .spin{border-color:rgba(255,255,255,.3);border-top-color:#fff}body.nv #layer .spin,body.nv .chat .spin{border-color:#E5E7EB;border-top-color:#1F3A5F}
+body.nv #layer h2,body.nv .chat .ch b{font-family:inherit;font-size:19px}
+@media(max-width:600px){body.nv .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}body.nv .kpi .v,body.nv.cls .kpi .v{font-size:17px}}`;document.head.appendChild(s)})();
+/* put the loose tables of the two summaries into white cards */
+function nvWrap(){const v=$('#view');if(!v||!['ov','fov'].includes(A.tab)||v.querySelector('.nvc'))return;let c=null;
+  [...v.children].forEach(e=>{const h=e.classList.contains('csh'),t=e.matches('table.cs'),n=e.matches('p.csnote');if(!h&&!t&&!n){c=null;return}if(h&&!e.querySelector('h2')){c=null;return}
+    if(n&&!c)return;if(h||!c||t&&c.querySelector('table.cs')){c=document.createElement('div');c.className='nvc';v.insertBefore(c,e)}c.appendChild(e)})}
+const _nvView=view;view=async function(){await _nvView();nvWrap()};
+const _nvRender=render;render=function(){_nvRender();document.body.classList.toggle('nv',!!document.querySelector('#app>.nav'))};
+const _nvShell=lgShell;lgShell=function(...a){document.body.classList.remove('nv','cls','dv');return _nvShell(...a)};
 
 </script>
 </body>
