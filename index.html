@@ -858,7 +858,7 @@ async function vLog(){const R=await DB.audit();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&A.me&&A.me.role!=='pending'){A.cache={};if(['sheet','day','month','pay'].includes(A.tab))view()}});
 boot();
 /* auto-update: reload when a newer version is uploaded */
-const BUILD='1798631628';
+const BUILD='1798632832';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD){location.replace(location.pathname+'?v='+m[1])}}catch(e){}}
 setTimeout(checkUpdate,1500);setInterval(checkUpdate,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 
@@ -1295,6 +1295,14 @@ async function imSave(){if(IM.busy)return;const ok=IM.files.filter(f=>!f.err);if
      f.O.forEach(o=>{if(o.at.slice(0,7)>mm)mm=o.at.slice(0,7)});
      if(f.S){const g={};Object.entries(f.S).forEach(([k,x])=>{const m=IM.map[k];if(!m)return;const y=g[m.brand+'|'+m.branch]=g[m.brand+'|'+m.branch]||{brand:m.brand,branch:m.branch,orders:0,sales:0,payout:0,charges:{}};y.orders+=x.o;y.sales+=x.s;y.payout+=x.p;Object.entries(x.ch).forEach(([c,v])=>y.charges[c]=(y.charges[c]||0)+v)});const P=Object.values(g).map(y=>{y.sales=r2(y.sales);y.payout=r2(y.payout);Object.keys(y.charges).forEach(c=>{y.charges[c]=r2(y.charges[c]);if(!y.charges[c])delete y.charges[c]});return y});if(P.length){await DB.dlvQ('dlv_import_statement',{p_app:f.app,p_from:f.from,p_to:f.to,p:P,p_file:f.name});st++}}}
     IM.done=`Saved ${csN(tot)} orders${st?' and '+st+' statement'+(st>1?'s':''):''}.`;IM.files=[];A.cache={};if(mm)A.dv.m=mm}catch(e){toast(e.message);IM.done='';IM.err=e.message}IM.busy='';view()}
+
+/* ---------- Payouts: every app is always listed, with what we hold for it ---------- */
+const _dvPay3=dvPay;dvPay=async function(){const h=await _dvPay3(),m=A.dv.m,R=await dvRows(m),st=dvSt(m),P=(window.DV_PAY||[]).filter(x=>x.from.slice(0,7)===m),B=(window.DV_BANK||[]).filter(b=>b[0].slice(0,7)===m),as=DV_APPS.filter(a=>R.some(r=>r.app===a)||st.some(x=>x.app===a)||B.some(b=>b[1]===a));if(!as.length)return h;
+  const su=(l,f)=>l.reduce((a,x)=>a+f(x),0),dash=v=>v===null?'<span class="mu">–</span>':csN(v),rows=as.map(a=>{const s=st.filter(x=>x.app===a),p=P.filter(x=>x.app===a),b=B.filter(x=>x[1]===a),r=R.filter(x=>x.app===a),g=s.length?dvAgg(s):null,pe=[...new Set(s.map(x=>csLab(x.from,x.to,false)))],pp=a==='SNOONU'?[...new Set(p.map(x=>csLab(x.from,x.to,false)))]:[];
+    const full=a==='TALABAT'?s.length:s.length&&s.some(x=>x.to>=csME(m)),nt=!s.length?(pp.length?'Payout '+pp.join(', ')+'. No charges yet':'No statement yet'):full?'Statement held':'Charges '+pe.join(', ')+' only'+(pp.length>pe.length?'. Payout to '+csD(p.reduce((q,x)=>x.to>q?x.to:q,'')):'');
+    return {a,s:r.length?su(r,x=>x.s):g?g.s:null,c:g?g.t:null,p:p.length?su(p,x=>x.ar):null,b:b.length?su(b,x=>x[2]):null,nt,full}}),tt=k=>rows.some(r=>r[k]!==null)?su(rows,r=>r[k]||0):null;
+  const card=`<div class="dvc" style="margin-bottom:12px"><h2>All delivery apps, ${dvMn(m)} (QAR)</h2><div class="dvw"><table class="dt fit"><tr><th>App</th><th>Sales</th><th>Charges</th><th>Payout</th><th>Received in bank</th></tr>${rows.map(r=>`<tr><td style="white-space:normal"><b>${DV_N[r.a]}</b><br><span style="font-size:11px;line-height:1.3;display:inline-block;color:${r.full?'#5B6472':'#A92318'}">${esc(r.nt)}</span></td><td>${dash(r.s)}</td><td>${dash(r.c)}</td><td>${dash(r.p)}</td><td>${dash(r.b)}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td>${dash(tt('s'))}</td><td>${dash(tt('c'))}</td><td>${dash(tt('p'))}</td><td>${dash(tt('b'))}</td></tr></table></div><p class="dvn">Sales are ${m<DVD?'from the app portals and statements':'from the daily sheets'}. Charges and payouts count only the statements we hold, so do not subtract them from sales until every app shows “Statement held”. The figures below also use those statements only.</p></div>`;
+  let i=h.indexOf('<div class="dvt">');if(i<0)i=h.indexOf('<div class="dvc">');return i<0?h+card:h.slice(0,i)+card+h.slice(i)};
 
 </script>
 </body>
