@@ -377,7 +377,7 @@ function showPending(){lgShell(`<p style="text-align:center"><b>Hi ${esc(A.me.fu
 async function logout(){closeChat();clearInterval(C.bg);C.bg=null;C.members=[];C.msgs=[];await DB.signOut();A.me=null;A.mod=null;showLogin()}
 
 /* =================== main shell =================== */
-const SECTIONS=[['sheet','📍 Daily sheet'],['day','📅 Day report'],['month','🗓 Month report'],['pay','💳 Payment modes']];
+const SECTIONS=[['day','📅 Day report'],['month','🗓 Month report'],['pay','💳 Payment modes'],['sheet','📍 Daily sheet']];
 const canTab=k=>isAdmin()||!A.me.tabs||A.me.tabs.includes(k);
 const canMod=k=>isAdmin()||!!(A.me.tabs&&A.me.tabs.includes(k));
 const MODULES=[
@@ -953,7 +953,7 @@ table.cs tr.k i{width:6px;height:6px;border-right:1.6px solid #6B7280;border-bot
 A.cs={open:{},exp:false,by:'brand'};
 
 const CS_IC={sum:'<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h4"/>',sheet:'<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9.5h16M4 14.5h16M10 4v16"/>',day:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',month:'<path d="M6 20v-8M12 20V5M18 20v-5"/>',pay:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 11h18"/>',full:'<path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/>'};
-const CS_NAV={sales:[['sheet','Summary','sheet'],['day','Day','day'],['month','Month','month'],['pay','Payments','pay']],fin:[['fov','Summary','sum'],['pl','Full statement','full']]};
+const CS_NAV={sales:[['day','Day','day'],['month','Month','month'],['pay','Payments','pay'],['sheet','Summary','sheet']],fin:[['fov','Summary','sum'],['pl','Full statement','full']]};
 function csNav(){const ts=modTabs(A.mod).map(t=>t[0]);return `<nav id="csnav">${CS_NAV[A.mod].filter(([k])=>ts.includes(k)).map(([k,l,i])=>`<button class="${A.tab===k?'on':''}" ${A.tab===k?'aria-current="page"':''} onclick="csGo('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CS_IC[i]}</svg>${l}</button>`).join('')}</nav>`}
 function csGo(k){A.pl.pick=A.cs.exp=false;go(k);window.scrollTo(0,0)}
 const _csTabs=modTabs;
