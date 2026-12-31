@@ -126,7 +126,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 table.t th{text-align:left;font-size:11.5px;color:var(--mut);font-weight:700;padding:8px 6px;border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.4px}
 table.t td{padding:9px 6px;border-bottom:1px solid #F3F4F6}
 table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
-table.t tr.dg{cursor:pointer}table.t tr.dg td{font-weight:700}table.t tr.dg button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px}table.t tr.dg button:focus-visible{outline:2px solid #1F3A5F;outline-offset:2px}table.t tr.dg i{width:6px;height:6px;border-right:1.8px solid #6B7280;border-bottom:1.8px solid #6B7280;transform:rotate(-45deg);flex:none}table.t tr.dg.o i{transform:rotate(45deg)}table.t tr.ds td{background:#F8FAFC;color:#4B5563}table.t tr.ds td:first-child{padding-left:26px}
+tr.dg{cursor:pointer}table.t tr.dg td{font-weight:700}tr.dg button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px}tr.dg button:focus-visible{outline:2px solid #1F3A5F;outline-offset:2px}tr.dg i{width:6px;height:6px;border-right:1.8px solid #6B7280;border-bottom:1.8px solid #6B7280;transform:rotate(-45deg);flex:none}tr.dg.o i{transform:rotate(45deg)}table.t tr.ds td{background:#F8FAFC;color:#4B5563}table.t tr.ds td:first-child{padding-left:26px}
 table.t tr.tot td{font-weight:800;border-top:2px solid var(--line)}
 .lstitle{text-align:center;font-weight:800;font-size:12px;letter-spacing:.5px;padding:7px;background:#FEF3C7;border:1px solid #D1D5DB;border-bottom:0;border-radius:10px 10px 0 0}
 .lswrap{border:1px solid #D1D5DB;max-height:72vh;overflow:auto;border-radius:0 0 10px 10px}
@@ -568,18 +568,23 @@ async function exportSheet(kind){
 const DAY_GR=[['Juice Time',/^JT /i,/^juice time/i],['Float',/^(FC|Float) /i,/^float/i],['Oblo',/^Oblo /i,/^oblo/i],['BAG Burger',/^BAG /i,/^bag burger/i]];
 A.dayOpen={};
 function dayTog(k){const o=A.dayOpen[k]=!A.dayOpen[k];document.querySelectorAll('tr[data-g="'+k+'"]').forEach(e=>e.hidden=!o);const h=document.querySelector('tr[data-h="'+k+'"]');h.classList.toggle('o',o);h.querySelector('button').setAttribute('aria-expanded',o)}
-async function dayGroups(rows,prev,d){
-  if(A.kind!=='brand'){const out=[],done={};rows.forEach(r=>{const g=DAY_GR.findIndex(x=>x[1].test(r.n));if(g<0){out.push(r);return}if(done[g])return;done[g]=1;const sub=rows.filter(x=>DAY_GR[g][1].test(x.n));
-      out.push({n:DAY_GR[g][0],v:sub.reduce((a,x)=>a+x.v,0),p:sub.reduce((a,x)=>a+x.p,0),g,sub})});return out}
-  let P=[];try{P=await DB.payments(prev,d)}catch(e){}
-  return rows.map(r=>{const g=DAY_GR.findIndex(x=>x[2].test(r.n));if(g<0)return r;const m={};P.forEach(x=>{if(x.brand_id===r.id){const o=m[x.branch_id]=m[x.branch_id]||{v:0,p:0};o[x.sale_date===d?'v':'p']+=Number(x.amount)}});
-    const sub=A.locs.filter(l=>m[l.id]).map(l=>({n:l.name,...m[l.id]}));if(!sub.length)return r;
-    const dv=r2(r.v-sub.reduce((a,x)=>a+x.v,0)),dp=r2(r.p-sub.reduce((a,x)=>a+x.p,0));if(Math.abs(dv)>=1||Math.abs(dp)>=1)sub.push({n:'Not split by branch',v:dv,p:dp});return {...r,g,sub}})}
+async function payFor(f,t){const k='pg'+f+t;if(!A.cache[k])A.cache[k]=await DB.payments(f,t);return A.cache[k]}
+/* rows {id,n,v,p} -> the same rows, with .g and .sub on those that open. per(x): 'v' or 'p' for a payment row; tot(id): daily sheet {v,p} */
+function grpRows(rows,P,per,tot){
+  const brand=A.kind==='brand',own=brand?'brand_id':'branch_id',oth=brand?'branch_id':'brand_id',m={},bb={};
+  P.forEach(x=>{if(!x.brand_id)return;(bb[x.branch_id]=bb[x.branch_id]||new Set()).add(x.brand_id);const a=m[x[own]]=m[x[own]]||{},o=a[x[oth]]=a[x[oth]]||{v:0,p:0};o[per(x)]+=Number(x.amount)});
+  const split=r=>{const a=m[r.id]||{},sub=A.locs.filter(l=>a[l.id]).map(l=>({n:l.name,...(brand&&bb[l.id].size===1?tot(l.id):a[l.id])}));if(!sub.length||(!brand&&sub.length<2))return r;
+    const dv=r2(r.v-sub.reduce((q,x)=>q+x.v,0)),dp=r2(r.p-sub.reduce((q,x)=>q+x.p,0));if(Math.abs(dv)>=1||Math.abs(dp)>=1)sub.push({n:'Not split by '+(brand?'branch':'brand'),v:dv,p:dp});return {...r,g:r.id,sub}};
+  if(brand)return rows.map(split);
+  const out=[],done={};rows.forEach(r=>{const g=DAY_GR.findIndex(x=>x[1].test(r.n));if(g<0){out.push(split(r));return}if(done[g])return;done[g]=1;const sub=rows.filter(x=>DAY_GR[g][1].test(x.n));
+    out.push({n:DAY_GR[g][0],v:sub.reduce((a,x)=>a+x.v,0),p:sub.reduce((a,x)=>a+x.p,0),g:'g'+g,sub})});return out}
+const grpHtml=(list,cells)=>list.map(r=>r.sub?`<tr class="dg ${A.dayOpen[r.g]?'o':''}" data-h="${r.g}" onclick="dayTog('${r.g}')"><td><button aria-expanded="${!!A.dayOpen[r.g]}"><i></i>${esc(r.n)}</button></td>${cells(r)}</tr>${r.sub.map(x=>`<tr class="ds" data-g="${r.g}" ${A.dayOpen[r.g]?'':'hidden'}><td>${esc(x.n)}</td>${cells(x)}</tr>`).join('')}`:`<tr><td>${esc(r.n)}</td>${cells(r)}</tr>`).join('');
+const grpNote=list=>A.kind!=='brand'&&list.some(r=>r.g==='g3')?'<p class="sub" style="margin:10px 0 0">BAG Burger sales inside the Crave branches are counted under those branches here. For the full brand total, choose Brand wise.</p>':'';
 async function vDay(){
   const d=A.day,prev=iso(new Date(new Date(d+'T12:00').getTime()-864e5)),L=activeLocs();
   const s=index(await salesFor(prev,d)),cur=s[d]||{},pv=s[prev]||{};
   const rows=L.map(l=>({id:l.id,n:l.name,v:cur[l.id]||0,p:pv[l.id]||0})),T=rows.reduce((a,r)=>a+r.v,0),PT=rows.reduce((a,r)=>a+r.p,0),open=rows.filter(r=>r.v).length;
-  A._day={rows,T,PT};const list=await dayGroups(rows,prev,d),cells=r=>`<td class="n"><b>${n2(r.v)}</b></td><td class="n">${n2(r.p)}</td><td class="n">${pct(r.v,r.p)}</td><td class="n">${T?(r.v/T*100).toFixed(1)+'%':'-'}</td>`;
+  A._day={rows,T,PT};const list=grpRows(rows,await payFor(prev,d).catch(()=>[]),x=>x.sale_date===d?'v':'p',id=>({v:cur[id]||0,p:pv[id]||0})),cells=r=>`<td class="n"><b>${n2(r.v)}</b></td><td class="n">${n2(r.p)}</td><td class="n">${pct(r.v,r.p)}</td><td class="n">${T?(r.v/T*100).toFixed(1)+'%':'-'}</td>`;
   return `<h1>Day report</h1><p class="sub">Sales by ${KW().low} for one day, compared with the day before.</p>
    <div class="panel ctl">${segHtml()}<div class="fld"><label>Date</label><div class="dnav"><button class="btn ghost" onclick="shiftDay(-1)">‹</button><input class="inp" type="date" value="${d}" onchange="A.day=this.value;view()"><button class="btn ghost" onclick="shiftDay(1)">›</button></div></div>
      <div class="acts"><button class="btn green" onclick="exportDay('xlsx')">⬇ Excel</button><button class="btn dark" onclick="exportDay('pdf')">⬇ PDF</button></div></div>
@@ -587,8 +592,8 @@ async function vDay(){
     <div class="kpi"><div class="l">${KW().many} reported</div><div class="v">${open}/${L.length}</div></div>
     <div class="kpi"><div class="l">Average per ${KW().low}</div><div class="v">${qarK(open?T/open:0)}</div></div></div>
    <div class="panel"><div class="tscroll"><table class="t"><tr><th>${KW().one}</th><th class="n">Sales</th><th class="n">Day before</th><th class="n">Change</th><th class="n">Share</th></tr>
-    ${list.map(r=>r.sub?`<tr class="dg ${A.dayOpen[r.g]?'o':''}" data-h="${r.g}" onclick="dayTog(${r.g})"><td><button aria-expanded="${!!A.dayOpen[r.g]}"><i></i>${esc(r.n)}</button></td>${cells(r)}</tr>${r.sub.map(x=>`<tr class="ds" data-g="${r.g}" ${A.dayOpen[r.g]?'':'hidden'}><td>${esc(x.n)}</td>${cells(x)}</tr>`).join('')}`:`<tr><td>${esc(r.n)}</td>${cells(r)}</tr>`).join('')}
-    <tr class="tot"><td>Total</td><td class="n">${n2(T)}</td><td class="n">${n2(PT)}</td><td class="n">${pct(T,PT)}</td><td class="n">100%</td></tr></table></div>${A.kind!=='brand'&&list.some(r=>r.g===3)?'<p class="sub" style="margin:10px 0 0">BAG Burger sales inside the Crave branches are counted under those branches here. For the full brand total, choose Brand wise.</p>':''}</div>`}
+    ${grpHtml(list,cells)}
+    <tr class="tot"><td>Total</td><td class="n">${n2(T)}</td><td class="n">${n2(PT)}</td><td class="n">${pct(T,PT)}</td><td class="n">100%</td></tr></table></div>${grpNote(list)}</div>`}
 function shiftDay(n){const x=new Date(A.day+'T12:00');x.setDate(x.getDate()+n);A.day=iso(x);view()}
 function exportDay(kind){const {rows,T,PT}=A._day,d=A.day,title=KW().one+' Daily Sales Report – '+fdate(d),head=[KW().one,'Sales (QAR)','Day before (QAR)','Change %'];
   const body=[...rows.map(r=>[r.n,r2(r.v),r2(r.p),r.p?((r.v-r.p)/r.p*100).toFixed(1)+'%':'-']),['Total',r2(T),r2(PT),PT?((T-PT)/PT*100).toFixed(1)+'%':'-']];
@@ -597,12 +602,14 @@ function exportDay(kind){const {rows,T,PT}=A._day,d=A.day,title=KW().one+' Daily
 async function vMonth(){
   const m=A.month,pm=addMonth(m,-1),days=daysIn(m),L=activeLocs();
   const ids=new Set(L.map(l=>l.id)),only=r=>r.filter(x=>ids.has(x.location_id));
-  const cur=index(only(await salesFor(m+'-01',m+'-'+String(days).padStart(2,'0')))),prv=index(only(await salesFor(pm+'-01',pm+'-'+String(daysIn(pm)).padStart(2,'0'))));
+  const cs=await salesFor(m+'-01',csME(m)),ps=await salesFor(pm+'-01',csME(pm)),cur=index(only(cs)),prv=index(only(ps));
   const filled=Object.keys(cur).length;
-  const rows=L.map(l=>{const t=Object.values(cur).reduce((a,d)=>a+(d[l.id]||0),0),p=Object.values(prv).reduce((a,d)=>a+(d[l.id]||0),0);return {n:l.name,t,p}});
+  const rows=L.map(l=>{const t=Object.values(cur).reduce((a,d)=>a+(d[l.id]||0),0),p=Object.values(prv).reduce((a,d)=>a+(d[l.id]||0),0);return {id:l.id,n:l.name,t,v:t,p}});
   const T=rows.reduce((a,r)=>a+r.t,0),PT=rows.reduce((a,r)=>a+r.p,0);
   const dayTot=Object.entries(cur).map(([d,v])=>[d,Object.values(v).reduce((a,b)=>a+b,0)]).sort((a,b)=>b[1]-a[1]);
   A._month={rows,T,PT,filled,days};
+  const sum=(rs,id)=>rs.reduce((a,x)=>x.location_id===id?a+Number(x.amount):a,0),pays=await Promise.all([payFor(pm+'-01',csME(pm)),payFor(m+'-01',csME(m))]).then(x=>x.flat()).catch(()=>[]);
+  const list=grpRows(rows,pays,x=>x.sale_date>=m+'-01'?'v':'p',id=>({v:sum(cs,id),p:sum(ps,id)})),cells=r=>`<td class="n"><b>${n2(r.v)}</b></td><td class="n">${T?(r.v/T*100).toFixed(1)+'%':'-'}</td><td class="n">${n2(filled?r.v/filled:0)}</td><td class="n">${n2(filled?r.v/filled*days:0)}</td><td class="n">${n2(r.p)}</td><td class="n">${pct(r.v,r.p)}</td>`;
   return `<h1>Month report</h1><p class="sub">Totals by ${KW().low}, share, average and forecast, compared with the previous month.</p>
    <div class="panel ctl"><div class="top"><div class="fld"><label>Month</label><input class="inp" type="month" value="${m}" onchange="A.month=this.value;view()"></div>${segHtml()}</div>
     <div class="acts"><button class="btn green" onclick="exportMonth('xlsx')">⬇ Excel</button><button class="btn dark" onclick="exportMonth('pdf')">⬇ PDF</button></div></div>
@@ -611,8 +618,8 @@ async function vMonth(){
     <div class="kpi"><div class="l">Forecast</div><div class="v">${qarK(filled?T/filled*days:0)}</div></div>
     <div class="kpi"><div class="l">Best day</div><div class="v" style="font-size:17px">${dayTot[0]?fdate(dayTot[0][0])+'<br>'+qar(dayTot[0][1]):'—'}</div></div></div>
    <div class="panel"><div class="tscroll"><table class="t"><tr><th>${KW().one}</th><th class="n">Total</th><th class="n">Share</th><th class="n">Avg / day</th><th class="n">Forecast</th><th class="n">Prev. month</th><th class="n">Change</th></tr>
-    ${rows.map(r=>`<tr><td>${esc(r.n)}</td><td class="n"><b>${n2(r.t)}</b></td><td class="n">${T?(r.t/T*100).toFixed(1)+'%':'-'}</td><td class="n">${n2(filled?r.t/filled:0)}</td><td class="n">${n2(filled?r.t/filled*days:0)}</td><td class="n">${n2(r.p)}</td><td class="n">${pct(r.t,r.p)}</td></tr>`).join('')}
-    <tr class="tot"><td>Total</td><td class="n">${n2(T)}</td><td class="n">100%</td><td class="n">${n2(filled?T/filled:0)}</td><td class="n">${n2(filled?T/filled*days:0)}</td><td class="n">${n2(PT)}</td><td class="n">${pct(T,PT)}</td></tr></table></div></div>`}
+    ${grpHtml(list,cells)}
+    <tr class="tot"><td>Total</td><td class="n">${n2(T)}</td><td class="n">100%</td><td class="n">${n2(filled?T/filled:0)}</td><td class="n">${n2(filled?T/filled*days:0)}</td><td class="n">${n2(PT)}</td><td class="n">${pct(T,PT)}</td></tr></table></div>${grpNote(list)}</div>`}
 function exportMonth(kind){const {rows,T,PT,filled,days}=A._month,m=A.month,title=KW().one+' Monthly Sales Report – '+monthName(m),head=[KW().one,'Total (QAR)','Share','Avg per day (QAR)','Forecast (QAR)','Prev. month (QAR)','Change %'];
   const body=[...rows.map(r=>[r.n,r2(r.t),T?(r.t/T*100).toFixed(1)+'%':'-',r2(filled?r.t/filled:0),r2(filled?r.t/filled*days:0),r2(r.p),r.p?((r.t-r.p)/r.p*100).toFixed(1)+'%':'-']),['Total',r2(T),'100%',r2(filled?T/filled:0),r2(filled?T/filled*days:0),r2(PT),PT?((T-PT)/PT*100).toFixed(1)+'%':'-']];
   if(kind==='xlsx')return xlsxOut('Crave_'+KW().one+'_Month_Report_'+m,[['Month report',[[title],[],head,...body]]]);pdfOut('Crave_'+KW().one+'_Month_Report_'+m,'landscape','a4',title,[[null,head,body]])}
@@ -631,8 +638,9 @@ async function payData(){
   const m=A.month,days=daysIn(m),from=A.payDay?m+'-'+A.payDay:m+'-01',to=A.payDay?from:m+'-'+String(days).padStart(2,'0');
   const P=await DB.payments(from,to),byId={};A.locs.forEach(l=>byId[l.id]=l);
   const add=(o,k,mode,a)=>{(o[k]=o[k]||{})[mode]=((o[k]||{})[mode]||0)+Number(a)};
-  const rows=[];
-  if(A.kind==='brand'){const g={};P.forEach(p=>{if(p.brand_id)add(g,p.brand_id,p.mode,p.amount)});
+  const rows=[],split={};
+  if(A.kind==='brand'){const g={},sb={};P.forEach(p=>{if(p.brand_id){add(g,p.brand_id,p.mode,p.amount);add(sb,p.brand_id+'|'+p.branch_id,p.mode,p.amount)}});
+    activeLocs().forEach(b=>split[b.id]=A.locs.filter(l=>sb[b.id+'|'+l.id]).map(l=>({name:l.name,vals:pmRow(sb[b.id+'|'+l.id])})));
     activeLocs().forEach(b=>rows.push({id:b.id,name:b.name,vals:pmRow(g[b.id]||{}),lvl:0}));}
   else{const g={},sub={};P.forEach(p=>{add(g,p.branch_id,p.mode,p.amount);if(p.brand_id)add(sub,p.branch_id+'|'+p.brand_id,p.mode,p.amount)});
     activeLocs().forEach(l=>{const subs=Object.keys(sub).filter(k=>k.startsWith(l.id+'|')).map(k=>({b:byId[k.split('|')[1]],v:sub[k]})).filter(x=>x.b).sort((a,b)=>a.b.sort-b.b.sort);
@@ -640,7 +648,15 @@ async function payData(){
       if(subs.length>1)subs.forEach(s=>rows.push({name:s.b.name,vals:pmRow(s.v),lvl:1}))});}
   const top=rows.filter(r=>!r.lvl),tot=PM_COLS.map((_,i)=>top.reduce((a,r)=>a+r.vals[i],0)),T=tot[tot.length-1];
   const ds=index(await salesFor(from,to)),ids=new Set(activeLocs().map(l=>l.id));let daily=0;Object.values(ds).forEach(d=>Object.entries(d).forEach(([k,v])=>{if(ids.has(k))daily+=v}));
-  return {rows,tot,T,daily,from,to}}
+  return {rows,split,tot,T,daily,from,to}}
+/* detailed summary: brands open to branches, branches open to brands */
+function payView(D){const out=[],top=D.rows.filter(r=>!r.lvl),kids=r=>{const i=D.rows.indexOf(r),o=[];for(let j=i+1;j<D.rows.length&&D.rows[j].lvl;j++)o.push(D.rows[j]);return o};
+  if(A.kind==='brand')return top.map(r=>({...r,g:r.id,sub:D.split[r.id]||[]}));
+  const done={};top.forEach(r=>{const g=DAY_GR.findIndex(x=>x[1].test(r.name));if(g<0){out.push({...r,g:r.id,sub:kids(r)});return}if(done[g])return;done[g]=1;const bs=top.filter(x=>DAY_GR[g][1].test(x.name));
+    out.push({name:DAY_GR[g][0],g:'g'+g,vals:PM_COLS.map((_,i)=>bs.reduce((a,x)=>a+x.vals[i],0)),sub:bs.flatMap(b=>[b,...kids(b).map(k=>({...k,deep:1}))])})});return out}
+function payRows(D){const td=v=>v.map((x,i)=>`<td class="${PM_HL.has(PM_COLS[i])?'tt':''}">${n2(x)}</td>`).join('');
+  return payView(D).map(r=>r.sub.length?`<tr class="grp dg ${A.dayOpen[r.g]?'o':''}" data-h="${r.g}" onclick="dayTog('${r.g}')"><td class="stk" style="text-align:left"><button aria-expanded="${!!A.dayOpen[r.g]}"><i></i>${esc(r.name)}</button></td>${td(r.vals)}</tr>${r.sub.map(x=>`<tr data-g="${r.g}" ${A.dayOpen[r.g]?'':'hidden'}><td class="stk" style="text-align:left;padding-left:${x.deep?38:24}px;font-weight:500;color:#4B5563">${esc(x.name)}</td>${td(x.vals)}</tr>`).join('')}`
+    :`<tr><td class="stk" style="text-align:left">${esc(r.name)}</td>${td(r.vals)}</tr>`).join('')}
 async function vPay(){
   const m=A.month,days=daysIn(m),D=await payData();A._pay=D;
   const per=A.payDay?fdate(D.from):monthName(m);
@@ -657,7 +673,7 @@ async function vPay(){
     <div class="kpi"><div class="l">Catering + other</div><div class="v">${qarK(D.tot[PI('CATERING')]+D.tot[PI('OTHER')])}</div></div></div>
    ${D.T||D.daily?(Math.abs(diff)<0.01?`<div class="okbox">✓ Matches the daily sales sheet (${qar(D.daily)})</div>`:`<div class="warnbox" style="margin:0 0 10px">⚠ Daily sales sheet shows ${qar(D.daily)} – difference ${qar(diff)}. Some payment details may be missing.</div>`):''}
    ${A.payView==='channel'?chanHtml(D):`<div class="lstitle">${esc(payTitle())}</div><div class="lswrap"><table class="ls pt"><tr><th class="stk">${KW().one.toUpperCase()}</th>${PM_COLS.map(c=>`<th class="${PM_HL.has(c)?'tt':''}">${c}</th>`).join('')}</tr>
-    ${D.rows.map(r=>`<tr class="${r.grp?'grp':''}"><td class="stk" style="text-align:left;${r.lvl?'padding-left:20px;font-weight:500;color:#4B5563':''}">${r.lvl?'↳ ':''}${esc(r.name)}</td>${r.vals.map((v,i)=>`<td class="${PM_HL.has(PM_COLS[i])?'tt':''}">${n2(v)}</td>`).join('')}</tr>`).join('')}
+    ${payRows(D)}
     <tr class="ft"><td class="stk">TOTAL</td>${D.tot.map(v=>`<td>${n2(v)}</td>`).join('')}</tr>
     <tr class="ft2"><td class="stk">PERCENTAGE</td>${D.tot.map(v=>`<td>${D.T?(v/D.T*100).toFixed(1):0}%</td>`).join('')}</tr></table></div>`}`}
 function chanData(D){const sel=A.payFilter&&D.rows.find(r=>r.id===A.payFilter&&!r.lvl);const v=sel?sel.vals:D.tot;const T=v[v.length-1];
