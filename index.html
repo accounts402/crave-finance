@@ -921,24 +921,24 @@ table.cs tr.k i{width:6px;height:6px;border-right:1.6px solid #6B7280;border-bot
 #csnav{position:fixed;left:0;right:0;bottom:0;z-index:80;display:flex;justify-content:center;background:#fff;border-top:1px solid #DDE1E7;padding:0 6px env(safe-area-inset-bottom)}
 #csnav button{flex:1 1 0;max-width:150px;border:0;border-top:2px solid transparent;margin-top:-1px;background:none;padding:9px 2px 10px;font:inherit;font-size:11.5px;font-weight:600;color:#6B7280;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
 #csnav button.on{color:#1F3A5F;border-top-color:#1F3A5F}#csnav svg{width:21px;height:21px}`;document.head.appendChild(st);
-  document.addEventListener('click',e=>{if(e.target.closest('.cspop,.csb'))return;if((A.tab==='fov'&&(A.pl.pick||A.cs.exp))||(A.tab==='ov'&&(A.so.pick||A.cs.exp))){A.pl.pick=A.so.pick=A.cs.exp=false;view()}})})();
-A.cs={open:{},exp:false,by:'brand'};A.so={from:'',to:'',pick:false,loc:''};
+  document.addEventListener('click',e=>{if(e.target.closest('.cspop,.csb'))return;if(A.tab==='fov'&&(A.pl.pick||A.cs.exp)){A.pl.pick=A.cs.exp=false;view()}})})();
+A.cs={open:{},exp:false,by:'brand'};
 
 const CS_IC={sum:'<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h4"/>',sheet:'<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9.5h16M4 14.5h16M10 4v16"/>',day:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',month:'<path d="M6 20v-8M12 20V5M18 20v-5"/>',pay:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 11h18"/>',full:'<path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/>'};
-const CS_NAV={sales:[['ov','Summary','sum'],['sheet','Sheet','sheet'],['day','Day','day'],['month','Month','month'],['pay','Payments','pay']],fin:[['fov','Summary','sum'],['pl','Full statement','full']]};
+const CS_NAV={sales:[['sheet','Sheet','sheet'],['day','Day','day'],['month','Month','month'],['pay','Payments','pay']],fin:[['fov','Summary','sum'],['pl','Full statement','full']]};
 function csNav(){const ts=modTabs(A.mod).map(t=>t[0]);return `<nav id="csnav">${CS_NAV[A.mod].filter(([k])=>ts.includes(k)).map(([k,l,i])=>`<button class="${A.tab===k?'on':''}" ${A.tab===k?'aria-current="page"':''} onclick="csGo('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CS_IC[i]}</svg>${l}</button>`).join('')}</nav>`}
-function csGo(k){A.pl.pick=A.so.pick=A.cs.exp=false;go(k);window.scrollTo(0,0)}
+function csGo(k){A.pl.pick=A.cs.exp=false;go(k);window.scrollTo(0,0)}
 const _csTabs=modTabs;
-modTabs=function(m){const t=_csTabs(m);if(m==='sales'&&t.some(([k])=>k!=='pay'))return [['ov','Summary'],...t];if(m==='fin'&&t.length)return [['fov','Summary'],...t];return t};
+modTabs=function(m){const t=_csTabs(m);if(m==='fin'&&t.length)return [['fov','Summary'],...t];return t};
 const _csRender=render;
 render=function(){_csRender();const on=!!A.me&&(A.mod==='sales'||A.mod==='fin')&&!!$('#view');document.body.classList.toggle('cls',on);if(on)$('#app').insertAdjacentHTML('beforeend',csNav())};
 const _csView=view;
-view=async function(){if(A.tab!=='ov'&&A.tab!=='fov')return _csView();const v=$('#view'),tab=A.tab;if(!v)return;
-  try{const h=await (tab==='ov'?vSalesOv:vFinOv)();if(A.tab===tab&&v.isConnected)v.innerHTML=h}catch(e){v.innerHTML=`<div class="panel"><b>Could not load.</b><div class="err">${esc(e.message)}</div><button class="btn ghost" onclick="refresh()">Try again</button></div>`}};
+view=async function(){if(A.tab!=='fov')return _csView();const v=$('#view'),tab=A.tab;if(!v)return;
+  try{const h=await vFinOv();if(A.tab===tab&&v.isConnected)v.innerHTML=h}catch(e){v.innerHTML=`<div class="panel"><b>Could not load.</b><div class="err">${esc(e.message)}</div><button class="btn ghost" onclick="refresh()">Try again</button></div>`}};
 function csTog(k){A.cs.open[k]=!A.cs.open[k];view()}
-function csBar(lab,st,sel,opts,val,on,expFn,pop){return `<div class="csbar"><button class="csb ${st.pick?'on':''}" onclick="${st===A.pl?'A.pl':'A.so'}.pick=!${st===A.pl?'A.pl':'A.so'}.pick;A.cs.exp=false;view()"><span>${esc(lab)}</span></button>
+function csBar(lab,st,sel,opts,val,on,expFn,pop){return `<div class="csbar"><button class="csb ${st.pick?'on':''}" onclick="A.pl.pick=!A.pl.pick;A.cs.exp=false;view()"><span>${esc(lab)}</span></button>
   <label class="csb"><span>${esc(sel)}</span><select aria-label="Filter" onchange="${on}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${v===val?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
-  <button class="csb fx" onclick="A.cs.exp=!A.cs.exp;A.pl.pick=A.so.pick=false;view()"><span>Export</span></button>
+  <button class="csb fx" onclick="A.cs.exp=!A.cs.exp;A.pl.pick=false;view()"><span>Export</span></button>
   ${st.pick?pop:''}${A.cs.exp?`<div class="cspop csexp"><button onclick="A.cs.exp=false;${expFn}('xlsx');view()">Excel</button><button onclick="A.cs.exp=false;${expFn}('pdf');view()">PDF</button></div>`:''}</div>`}
 function csPicker(f,t,quick,y,max,fn){const b=(n,a,z,d)=>`<button class="${f===a&&t===z?'on':''}" ${d?'disabled style="opacity:.35"':''} onclick="${fn}('${a}','${z}')">${n}</button>`;
   return `<div class="cspop"><div class="q two">${quick.map(([n,a,z])=>b(n,a,z)).join('')}</div><div class="q">${MON3.map((n,i)=>{const m=y+'-'+String(i+1).padStart(2,'0');return b(n,m+'-01',csME(m),m>max)}).join('')}</div>
@@ -983,36 +983,6 @@ function foExport(kind){const X=A._fo,title='INCOME STATEMENT – '+X.scope.toUp
   const h2=[X.byBr?'Branch':'Brand','Total sales (QAR)','Net profit (QAR)','Net margin'],b2=X.list.map(r=>[r.n,r2(r.TS),r2(r.NET),csP(r.NET,r.TS)]),file='Crave_Income_Summary_'+A.pl.from+'_to_'+A.pl.to;
   if(kind==='xlsx')return xlsxOut(file,[['Statement',[[title],[],h,...b]],...(b2.length?[[h2[0]+' summary',[[title],[],h2,...b2]]]:[])]);pdfOut(file,'portrait','a4',title,[[null,h,b],...(b2.length?[[h2[0]+' summary',h2,b2]]:[])])}
 
-/* ---------- sales summary ---------- */
-function soSet(f,t){Object.assign(A.so,{from:f,to:t,pick:false});view()}
-function soLoc(v){A.so.loc=v;view();window.scrollTo(0,0)}
-async function vSalesOv(){const today=iso(new Date()),tm=today.slice(0,7);if(!A.so.from)Object.assign(A.so,{from:tm+'-01',to:csME(tm)});
-  const F=A.so.from,L=activeLocs(),ids=new Set(L.map(l=>l.id)),one=ids.has(A.so.loc)?A.so.loc:'',cur=(await salesFor(F,A.so.to)).filter(r=>ids.has(r.location_id)&&Number(r.amount));
-  const lastD=cur.reduce((a,r)=>r.sale_date>a?r.sale_date:a,''),T=lastD&&lastD<A.so.to?lastD:A.so.to,[pf,pt]=csPrev(F,T),prv=(await salesFor(pf,pt)).filter(r=>ids.has(r.location_id));
-  const wk=one?(await salesFor(csAdd(F,-7),T)).filter(r=>r.location_id===one).reduce((o,r)=>{o[r.sale_date]=Number(r.amount);return o},{}):{};
-  const sum=(rs,k)=>rs.reduce((o,r)=>{if(!one||r.location_id===one)o[r[k]]=(o[r[k]]||0)+Number(r.amount);return o},{}),cl=sum(cur,'location_id'),pl=sum(prv,'location_id'),cd=sum(cur,'sale_date'),pd=sum(prv,'sale_date'),tot=o=>Object.values(o).reduce((a,b)=>a+b,0),C=tot(cl),P=tot(pl);
-  const pk=A.kind==='brand'?'brand_id':'branch_id',canPay=canTab('pay'),[pc,pp]=canPay?await Promise.all([DB.payments(F,T),DB.payments(pf,pt)]):[[],[]],md=ps=>ps.reduce((o,x)=>{if(ids.has(x[pk])&&(!one||x[pk]===one))o[x.mode]=(o[x.mode]||0)+Number(x.amount);return o},{}),mc=md(pc),mp=md(pp);
-  const nm=k=>({CARD:'Card',CASH:'Cash','BANK TRANSFER':'Bank transfer'})[k]||k.charAt(0)+k.slice(1).toLowerCase(),grp=(l,ks)=>{const sub=ks.map(k=>({l:nm(k),a:mc[k]||0,b:mp[k]||0,c:'s'})).filter(x=>x.a||x.b).sort((a,b)=>b.a-a.a);return {l,a:sub.reduce((s,x)=>s+x.a,0),b:sub.reduce((s,x)=>s+x.b,0),sub}};
-  const known=new Set([...PM_COUNTER,...PM_APPS,'CATERING']),G=[grp('Counter',PM_COUNTER),grp('Delivery apps',PM_APPS),{...grp('Catering',['CATERING']),sub:null},{...grp('Other',[...new Set([...Object.keys(mc),...Object.keys(mp)])].filter(k=>!known.has(k))),sub:null}].filter(g=>g.a||g.b),PT=tot(mc);
-  const rows=L.map(l=>({id:l.id,l:l.name,a:cl[l.id]||0,b:pl[l.id]||0})).filter(r=>r.a||r.b).sort((x,y)=>y.a-x.a),n=Object.keys(cd).length,pn=Object.keys(pd).length;
-  const best=Object.entries(cd).sort((a,b)=>b[1]-a[1])[0],whole=F.slice(8)==='01'&&F.slice(0,7)===T.slice(0,7),fc=whole&&T<csME(T.slice(0,7))&&n?C/n*daysIn(T.slice(0,7)):0;
-  const name=one?L.find(l=>l.id===one).name:'All '+KW().many.toLowerCase(),l1=csLab(F,T),l0=csLab(pf,pt),hc=F.slice(0,4)===pf.slice(0,4)?[csLab(F,T,false),csLab(pf,pt,false)]:[l1,l0];A._so={rows,G,C,P,PT,cd,l1,l0,name,F,T};
-  const yd=csAdd(today,-1),lm=addMonth(tm,-1),pop=csPicker(F,A.so.to,[['Yesterday',yd,yd],['Last 7 days',csAdd(today,-7),yd],['This month',tm+'-01',csME(tm)],['Last month',lm+'-01',csME(lm)]],A.so.to.slice(0,4),tm,'soSet');
-  const top=`<h1>Sales summary</h1><p class="sub" style="margin:0">${esc(name)}, ${esc(l1)}. Amounts in QAR.</p>${csBar(csLab(F,A.so.to),A.so,name,[['','All '+KW().many.toLowerCase()],...L.map(l=>[l.id,l.name])],one,'soLoc(this.value)','soExport',pop)}`;
-  if(!C)return top+`<p class="csnote">No sales entered for this period yet.</p>`;
-  const hd=`<colgroup><col><col class="c1"><col class="cw w"><col class="c2"><col class="c3"></colgroup><tr><th></th><th>${esc(hc[0])}</th><th class="w">Share</th><th>${esc(hc[1])}</th><th class="c">Change</th></tr>`;
-  const cells=(r,t)=>`<td>${csN(r.a)}</td><td class="w p">${csP(r.a,t)}</td><td class="p">${csN(r.b)}</td><td>${csChg(r.a,r.b)}</td>`,avg=C/n,pa=pn?P/pn:0;
-  const totr=(a,b)=>`<tr class="net"><td>Total sales</td>${cells({a,b},a)}</tr>`;
-  const key=`<table class="cs">${hd}<tr class="t"><td>Total sales</td>${cells({a:C,b:P},C)}</tr><tr><td>Average per day</td><td>${csN(avg)}</td><td class="w"></td><td class="p">${csN(pa)}</td><td>${csChg(avg,pa)}</td></tr>${best&&n>1?`<tr><td>Best day, ${csD(best[0])}</td><td>${csN(best[1])}</td><td class="w"></td><td></td><td></td></tr>`:''}${fc?`<tr><td>Month forecast</td><td>${csN(fc)}</td><td class="w"></td><td></td><td></td></tr>`:''}</table>`;
-  const main=one?`<div class="csh"><h2>Day by day</h2><button onclick="soLoc('')">All ${KW().many.toLowerCase()}</button></div><table class="cs"><colgroup><col><col class="c1"><col class="c2"><col class="c3"></colgroup><tr><th></th><th>Sales</th><th>Last week</th><th class="c">Change</th></tr>${Object.keys(cd).sort().reverse().map(d=>{const w=csAdd(d,-7),b=wk[w]||0;return `<tr><td>${new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short'})} ${csD(d)}</td><td>${csN(cd[d])}</td><td class="p">${csN(b)}</td><td>${csChg(cd[d],b)}</td></tr>`}).join('')}<tr class="net"><td>Total sales</td><td>${csN(C)}</td><td></td><td></td></tr></table>`
-   :`<div class="csh"><h2>Sales by ${KW().low}</h2><button onclick="A.so.loc='';A.payFilter='';setKind('${A.kind==='brand'?'branch':'brand'}')">Show ${A.kind==='brand'?'branches':'brands'}</button></div><table class="cs">${hd}${rows.map(r=>`<tr class="k" onclick="soLoc('${r.id}')"><td><button><i></i>${esc(r.l)}</button></td>${cells(r,C)}</tr>`).join('')}${totr(C,P)}</table>`;
-  const pay=G.length?`<div class="csh"><h2>Sales by payment method</h2></div><table class="cs">${hd}${G.map(g=>g.sub?`<tr class="k ${A.cs.open['p'+g.l]?'o':''}" onclick="csTog('p${g.l}')"><td><button aria-expanded="${!!A.cs.open['p'+g.l]}"><i></i>${g.l}</button></td>${cells(g,PT)}</tr>${A.cs.open['p'+g.l]?g.sub.map(x=>`<tr class="s"><td>${esc(x.l)}</td>${cells(x,PT)}</tr>`).join(''):''}`:`<tr><td>${g.l}</td>${cells(g,PT)}</tr>`).join('')}${totr(PT,tot(mp))}</table>${Math.abs(PT-C)>=1?`<p class="csnote">Payment details differ from the daily sheet by QAR ${n2(Math.abs(r2(PT-C)))}.</p>`:''}`:'';
-  return top+key+(one?pay+main:main+pay)+`<p class="csnote">Compared with ${esc(l0)}${T<A.so.to?', the same days, because sales are entered up to '+fdate(T):''}.</p>`}
-function soExport(kind){const X=A._so,title='SALES SUMMARY – '+X.name.toUpperCase()+' – '+X.l1.toUpperCase(),h=l=>[l,X.l1+' (QAR)','Share',X.l0+' (QAR)','Change'],ln=(r,t,i='')=>[i+r.l,r2(r.a),csP(r.a,t),r2(r.b),csX(r.a,r.b)];
-  const rs=A.so.loc?X.rows.filter(r=>r.id===A.so.loc):X.rows,b=[...rs.map(r=>ln(r,X.C)),ln({l:'Total',a:X.C,b:X.P},X.C)],pb=X.G.flatMap(g=>[ln(g,X.PT),...(g.sub||[]).map(x=>ln(x,X.PT,'   '))]),db=Object.keys(X.cd).sort().map(d=>[fdate(d),r2(X.cd[d])]),file='Crave_Sales_Summary_'+X.F+'_to_'+X.T;
-  if(kind==='xlsx')return xlsxOut(file,[['Sales',[[title],[],h(KW().one),...b]],...(pb.length?[['Payment methods',[[title],[],h('Method'),...pb]]]:[]),['Daily',[[title],[],['Date','Sales (QAR)'],...db]]]);
-  pdfOut(file,'portrait','a4',title,[[null,h(KW().one),b],...(pb.length?[['Payment methods',h('Method'),pb]]:[]),['Daily sales',['Date','Sales (QAR)'],db]])}
-
 /* ---------- the two daily sheets as pictures, for sharing ---------- */
 async function shData(m,kind){const L=A.locs.filter(l=>l.active&&kindOf(l)===kind),days=daysIn(m),R=index(await salesFor(m+'-01',csME(m))),D=Array.from({length:days},(_,i)=>m+'-'+String(i+1).padStart(2,'0'));
   const rows=D.map(d=>{const v=L.map(l=>(R[d]||{})[l.id]||0);return {d,v,t:v.reduce((a,b)=>a+b,0)}}),col=f=>[...L.map((_,i)=>f(rows.map(r=>r.v[i]))),f(rows.map(r=>r.t))];
@@ -1044,8 +1014,8 @@ async function shOpen(m){const yd=csAdd(iso(new Date()),-1);m=m||yd.slice(0,7);A
 async function shShare(){try{await navigator.share({files:A._sh.map(o=>o.f)})}catch(e){if(e.name!=='AbortError'){toast('Sharing did not work here, downloading instead');shSave()}}}
 function shSave(){A._sh.forEach((o,i)=>setTimeout(()=>download(o.f.name,o.f),i*500))}
 const _shView=view;
-view=async function(){await _shView();const v=$('#view');if(!v||A.mod!=='sales'||!['ov','sheet'].includes(A.tab)||!canTab('sheet')||v.querySelector('#shbtn'))return;const s=v.querySelector('.csbar')||v.querySelector('.sub');
-  if(s)s.insertAdjacentHTML(A.tab==='ov'?'beforebegin':'afterend','<button id="shbtn" class="btn" style="width:100%;margin:12px 0 0" onclick="shOpen()">Share daily sheets</button>');if(A.tab==='sheet'&&s)v.querySelector('#shbtn').style.margin='0 0 12px'};
+view=async function(){await _shView();const v=$('#view');if(!v||A.mod!=='sales'||A.tab!=='sheet'||!canTab('sheet')||v.querySelector('#shbtn'))return;const s=v.querySelector('.csbar')||v.querySelector('.sub');
+  if(s)s.insertAdjacentHTML('afterend','<button id="shbtn" class="btn" style="width:100%;margin:0 0 12px" onclick="shOpen()">Share daily sheets</button>');};
 
 /* =================== delivery report =================== */
 A.dv={m:'',by:'brand',f:'',tb:'app',all:false,day:null,open:{},pby:'app',pf:'',papp:'',bapp:'',ball:false,iq:'',ib:'',ia:'',iall:false};
@@ -1351,8 +1321,8 @@ body.nv{--acc:#1F3A5F;--acc-d:#1F3A5F;--acc-l:#EEF2F7;--acc-b:#C9CFD8;--gold:#1F
 body.nv .btn:hover{background:#EEF2F7!important}body.nv .spin{border-color:rgba(255,255,255,.3);border-top-color:#fff}body.nv #layer .spin,body.nv .chat .spin{border-color:#E5E7EB;border-top-color:#1F3A5F}
 body.nv #layer h2,body.nv .chat .ch b{font-family:inherit;font-size:19px}
 @media(max-width:600px){body.nv .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}body.nv .kpi .v,body.nv.cls .kpi .v{font-size:17px}}`;document.head.appendChild(s)})();
-/* put the loose tables of the two summaries into white cards */
-function nvWrap(){const v=$('#view');if(!v||!['ov','fov'].includes(A.tab)||v.querySelector('.nvc'))return;let c=null;
+/* put the loose tables of the finance summary into white cards */
+function nvWrap(){const v=$('#view');if(!v||A.tab!=='fov'||v.querySelector('.nvc'))return;let c=null;
   [...v.children].forEach(e=>{const h=e.classList.contains('csh'),t=e.matches('table.cs'),n=e.matches('p.csnote');if(!h&&!t&&!n){c=null;return}if(h&&!e.querySelector('h2')){c=null;return}
     if(n&&!c)return;if(h||!c||t&&c.querySelector('table.cs')){c=document.createElement('div');c.className='nvc';v.insertBefore(c,e)}c.appendChild(e)})}
 const _nvView=view;view=async function(){await _nvView();nvWrap()};
