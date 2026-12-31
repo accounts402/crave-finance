@@ -126,6 +126,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 table.t th{text-align:left;font-size:11.5px;color:var(--mut);font-weight:700;padding:8px 6px;border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.4px}
 table.t td{padding:9px 6px;border-bottom:1px solid #F3F4F6}
 table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.t tr.dg{cursor:pointer}table.t tr.dg td{font-weight:700}table.t tr.dg button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px}table.t tr.dg button:focus-visible{outline:2px solid #1F3A5F;outline-offset:2px}table.t tr.dg i{width:6px;height:6px;border-right:1.8px solid #6B7280;border-bottom:1.8px solid #6B7280;transform:rotate(-45deg);flex:none}table.t tr.dg.o i{transform:rotate(45deg)}table.t tr.ds td{background:#F8FAFC;color:#4B5563}table.t tr.ds td:first-child{padding-left:26px}
 table.t tr.tot td{font-weight:800;border-top:2px solid var(--line)}
 .lstitle{text-align:center;font-weight:800;font-size:12px;letter-spacing:.5px;padding:7px;background:#FEF3C7;border:1px solid #D1D5DB;border-bottom:0;border-radius:10px 10px 0 0}
 .lswrap{border:1px solid #D1D5DB;max-height:72vh;overflow:auto;border-radius:0 0 10px 10px}
@@ -563,11 +564,22 @@ async function exportSheet(kind){
 }
 
 /* =================== reports =================== */
+/* brands that open to their branches in the day report: [name, branch names, brand name] */
+const DAY_GR=[['Juice Time',/^JT /i,/^juice time/i],['Float',/^(FC|Float) /i,/^float/i],['Oblo',/^Oblo /i,/^oblo/i],['BAG Burger',/^BAG /i,/^bag burger/i]];
+A.dayOpen={};
+function dayTog(k){const o=A.dayOpen[k]=!A.dayOpen[k];document.querySelectorAll('tr[data-g="'+k+'"]').forEach(e=>e.hidden=!o);const h=document.querySelector('tr[data-h="'+k+'"]');h.classList.toggle('o',o);h.querySelector('button').setAttribute('aria-expanded',o)}
+async function dayGroups(rows,prev,d){
+  if(A.kind!=='brand'){const out=[],done={};rows.forEach(r=>{const g=DAY_GR.findIndex(x=>x[1].test(r.n));if(g<0){out.push(r);return}if(done[g])return;done[g]=1;const sub=rows.filter(x=>DAY_GR[g][1].test(x.n));
+      out.push({n:DAY_GR[g][0],v:sub.reduce((a,x)=>a+x.v,0),p:sub.reduce((a,x)=>a+x.p,0),g,sub})});return out}
+  let P=[];try{P=await DB.payments(prev,d)}catch(e){}
+  return rows.map(r=>{const g=DAY_GR.findIndex(x=>x[2].test(r.n));if(g<0)return r;const m={};P.forEach(x=>{if(x.brand_id===r.id){const o=m[x.branch_id]=m[x.branch_id]||{v:0,p:0};o[x.sale_date===d?'v':'p']+=Number(x.amount)}});
+    const sub=A.locs.filter(l=>m[l.id]).map(l=>({n:l.name,...m[l.id]}));if(!sub.length)return r;
+    const dv=r2(r.v-sub.reduce((a,x)=>a+x.v,0)),dp=r2(r.p-sub.reduce((a,x)=>a+x.p,0));if(Math.abs(dv)>=1||Math.abs(dp)>=1)sub.push({n:'Not split by branch',v:dv,p:dp});return {...r,g,sub}})}
 async function vDay(){
   const d=A.day,prev=iso(new Date(new Date(d+'T12:00').getTime()-864e5)),L=activeLocs();
   const s=index(await salesFor(prev,d)),cur=s[d]||{},pv=s[prev]||{};
-  const rows=L.map(l=>({n:l.name,v:cur[l.id]||0,p:pv[l.id]||0})),T=rows.reduce((a,r)=>a+r.v,0),PT=rows.reduce((a,r)=>a+r.p,0),open=rows.filter(r=>r.v).length;
-  A._day={rows,T,PT};
+  const rows=L.map(l=>({id:l.id,n:l.name,v:cur[l.id]||0,p:pv[l.id]||0})),T=rows.reduce((a,r)=>a+r.v,0),PT=rows.reduce((a,r)=>a+r.p,0),open=rows.filter(r=>r.v).length;
+  A._day={rows,T,PT};const list=await dayGroups(rows,prev,d),cells=r=>`<td class="n"><b>${n2(r.v)}</b></td><td class="n">${n2(r.p)}</td><td class="n">${pct(r.v,r.p)}</td><td class="n">${T?(r.v/T*100).toFixed(1)+'%':'-'}</td>`;
   return `<h1>Day report</h1><p class="sub">Sales by ${KW().low} for one day, compared with the day before.</p>
    <div class="panel ctl">${segHtml()}<div class="fld"><label>Date</label><div class="dnav"><button class="btn ghost" onclick="shiftDay(-1)">‹</button><input class="inp" type="date" value="${d}" onchange="A.day=this.value;view()"><button class="btn ghost" onclick="shiftDay(1)">›</button></div></div>
      <div class="acts"><button class="btn green" onclick="exportDay('xlsx')">⬇ Excel</button><button class="btn dark" onclick="exportDay('pdf')">⬇ PDF</button></div></div>
@@ -575,8 +587,8 @@ async function vDay(){
     <div class="kpi"><div class="l">${KW().many} reported</div><div class="v">${open}/${L.length}</div></div>
     <div class="kpi"><div class="l">Average per ${KW().low}</div><div class="v">${qarK(open?T/open:0)}</div></div></div>
    <div class="panel"><div class="tscroll"><table class="t"><tr><th>${KW().one}</th><th class="n">Sales</th><th class="n">Day before</th><th class="n">Change</th><th class="n">Share</th></tr>
-    ${rows.map(r=>`<tr><td>${esc(r.n)}</td><td class="n"><b>${n2(r.v)}</b></td><td class="n">${n2(r.p)}</td><td class="n">${pct(r.v,r.p)}</td><td class="n">${T?(r.v/T*100).toFixed(1)+'%':'-'}</td></tr>`).join('')}
-    <tr class="tot"><td>Total</td><td class="n">${n2(T)}</td><td class="n">${n2(PT)}</td><td class="n">${pct(T,PT)}</td><td class="n">100%</td></tr></table></div></div>`}
+    ${list.map(r=>r.sub?`<tr class="dg ${A.dayOpen[r.g]?'o':''}" data-h="${r.g}" onclick="dayTog(${r.g})"><td><button aria-expanded="${!!A.dayOpen[r.g]}"><i></i>${esc(r.n)}</button></td>${cells(r)}</tr>${r.sub.map(x=>`<tr class="ds" data-g="${r.g}" ${A.dayOpen[r.g]?'':'hidden'}><td>${esc(x.n)}</td>${cells(x)}</tr>`).join('')}`:`<tr><td>${esc(r.n)}</td>${cells(r)}</tr>`).join('')}
+    <tr class="tot"><td>Total</td><td class="n">${n2(T)}</td><td class="n">${n2(PT)}</td><td class="n">${pct(T,PT)}</td><td class="n">100%</td></tr></table></div>${A.kind!=='brand'&&list.some(r=>r.g===3)?'<p class="sub" style="margin:10px 0 0">BAG Burger sales inside the Crave branches are counted under those branches here. For the full brand total, choose Brand wise.</p>':''}</div>`}
 function shiftDay(n){const x=new Date(A.day+'T12:00');x.setDate(x.getDate()+n);A.day=iso(x);view()}
 function exportDay(kind){const {rows,T,PT}=A._day,d=A.day,title=KW().one+' Daily Sales Report – '+fdate(d),head=[KW().one,'Sales (QAR)','Day before (QAR)','Change %'];
   const body=[...rows.map(r=>[r.n,r2(r.v),r2(r.p),r.p?((r.v-r.p)/r.p*100).toFixed(1)+'%':'-']),['Total',r2(T),r2(PT),PT?((T-PT)/PT*100).toFixed(1)+'%':'-']];
